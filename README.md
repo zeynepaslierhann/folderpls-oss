@@ -39,6 +39,26 @@ Keep these limits in mind:
 - The Drive backup runs on its own while Drive is connected: it reads and merges the file when you open the app or connect Drive, and writes it a few seconds after a change. It merges item by item and the newest change wins. If two devices write at the same moment, one can overwrite the Drive file, and the overwritten device's copy merges back on its next backup.
 - The Google session lasts about an hour. After it expires, changes wait in the browser until you reconnect.
 
+## Moving from the earlier version
+
+The earlier, account-based FolderPls at folderpls.com had an **Account > Export my data** button. Its file can be imported here as it is:
+
+1. On the earlier version, open **Account** and click **Export my data**. A JSON file downloads.
+2. Here, connect the Google account you want the labels in, open **Data and Drive** and click **Import**, then pick that file.
+
+FolderPls recognises the earlier file on its own and converts it before it passes the same checks as a normal backup. Labels, property definitions, and each item's labels, label expiry dates, properties, notes and relations come across, with their original dates. Everything is merged into the store of the account that is open, record by record, and the newer version of each record wins. A change or deletion you already made here is never overwritten by an older record from the file, and a record with no date in the file counts as the oldest. The summary shows how many records were really added or updated (importing the same file twice reports nothing new), how many labels and items the file held, how many records were skipped and how many fields were shortened or dropped.
+
+Only a file with all three parts of the earlier export (`exportedAt`, `profile`, `taggedItems`) is treated as one. Any other JSON gets the "not a FolderPls file" error.
+
+What does not come across:
+
+- **Collections.** The earlier export file never included them, so recreate them here.
+- Account, billing, plan, trial and Drive connection fields. They are ignored on purpose.
+- Organization (team) data. The earlier export held only your personal labels.
+- A label colour that is not a `#RRGGBB` value becomes `#2596be`, the colour the earlier version showed for it. The summary counts these. Labels there had no "last changed" date, so their creation date is used.
+- Records a normal import also skips: a label, item or property definition without a valid ID, a label without a name or date.
+- Inside a record that is kept, the same limits as a normal import apply and each cut is counted in the summary: text over the length limit is shortened, notes past 500, relations past 500, properties past 200 and list values past 100 are dropped, as are empty or unreadable values, invalid label IDs and relations whose target is not a Drive ID. The item itself, with its labels and other fields, stays.
+
 ## What `drive.file` can and cannot do
 
 FolderPls asks Google for one Drive permission, `https://www.googleapis.com/auth/drive.file`. It is narrow on purpose, and it shapes the product:

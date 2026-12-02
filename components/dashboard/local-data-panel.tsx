@@ -11,7 +11,9 @@ import type { AutoBackupPhase } from "@/lib/storage/auto-backup";
 import { useDriveAutoBackup } from "@/lib/storage/auto-backup-provider";
 import { DRIVE_BACKUP_FILE_NAME } from "@/lib/storage/drive-backup";
 import { hasMergeChanges } from "@/lib/storage/merge";
-import { parseSnapshot, serializeSnapshot, SnapshotError } from "@/lib/storage/snapshot";
+import { summarizeImport } from "@/lib/storage/import-summary";
+import { parseImportFile } from "@/lib/storage/legacy-export";
+import { serializeSnapshot, SnapshotError } from "@/lib/storage/snapshot";
 import { useActiveStoreKey } from "@/lib/storage/use-active-store-key";
 
 interface LocalDataPanelProps {
@@ -42,7 +44,33 @@ export function LocalDataPanel({ store, onDataChanged }: LocalDataPanelProps) {
   const { phase, lastBackupAt, hasPendingChanges, retrying, syncNow } = useDriveAutoBackup();
   const fileInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<"export" | "import" | "drive" | "legacy" | null>(null);
-  const [message, setMessage] = useState<{ type: "error" | "success"; text: string } | null>(null);
+  const [message, setMessage] = useState<{ type: "error" | "success"; text: string; details?: string[] } | null>(null);
+  /** Eski sürümden içe aktarma özeti: ne geldi, ne atlandı, ne hiç yoktu. */
+  const [legacySummary, setLegacySummary] = useState<{ title: string; details: string[] } | null>(null);
+  // Eski sürüm özeti okunmadan sayfa yenilenmesin: yenileme düğmeyle ya da pencere kapanınca.
+  // Yenileme bekliyorken özet (ve "Etiketleri göster" düğmesi) sonraki işlemlerde de kalır;
+  // böylece sonraki işlem hata verse de liste bayat kalmaz.
+  const pendingRefresh = useRef(false);
+  const onDataChangedRef = useRef(onDataChanged);
+  useEffect(() => {
+    onDataChangedRef.current = onDataChanged;
+  });
+  useEffect(
+    () => () => {
+      if (pendingRefresh.current) onDataChangedRef.current?.();
+    },
+    []
+  );
+  /** Sayfayı yenileyen her yol bekleyen yenilemeyi de karşılar. */
+  const dataChanged = () => {
+    pendingRefresh.current = false;
+    onDataChangedRef.current?.();
+  };
+  const startAction = (kind: "export" | "import" | "drive" | "legacy") => {
+    setBusy(kind);
+    setMessage(null);
+    if (!pendingRefresh.current) setLegacySummary(null);
+  };
   const activeStoreKey = useActiveStoreKey();
   const [legacyWaiting, setLegacyWaiting] = useState(false);
 
@@ -67,8 +95,7 @@ export function LocalDataPanel({ store, onDataChanged }: LocalDataPanelProps) {
   };
 
   const handleExport = async () => {
-    setBusy("export");
-    setMessage(null);
+    startAction("export");
     try {
       const blob = new Blob([serializeSnapshot(await store.exportSnapshot())], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -89,18 +116,18 @@ export function LocalDataPanel({ store, onDataChanged }: LocalDataPanelProps) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    setBusy("import");
-    setMessage(null);
+    startAction("import");
     try {
-      const { snapshot, skipped } = parseSnapshot(await file.text());
-      const stats = await store.importSnapshot(snapshot);
-      const text = t("localData.imported")
-        .replace("{added}", String(stats.added))
-        .replace("{updated}", String(stats.updated))
-        .replace("{removed}", String(stats.removed))
-        .replace("{skipped}", String(skipped));
-      setMessage({ type: "success", text });
-      if (hasMergeChanges(stats)) onDataChanged?.();
+      const parsed = parseImportFile(await file.text());
+      const stats = await store.importSnapshot(parsed.snapshot);
+      const summary = summarizeImport(t, parsed, stats);
+      if (parsed.source === "legacy") {
+        setLegacySummary(summary);
+        if (hasMergeChanges(stats)) pendingRefresh.current = true;
+        return;
+      }
+      setMessage({ type: "success", text: summary.title, details: summary.details });
+      if (hasMergeChanges(stats)) dataChanged();
     } catch (err) {
       fail(err, t("localData.errorGeneric"));
     } finally {
@@ -109,15 +136,14 @@ export function LocalDataPanel({ store, onDataChanged }: LocalDataPanelProps) {
   };
 
   const handleDriveSync = async () => {
-    setBusy("drive");
-    setMessage(null);
+    startAction("drive");
     try {
       const token = getValidToken() ?? (await connectDrive());
       if (!token) return;
       const result = await syncNow();
       if (!result) return;
       setMessage({ type: "success", text: t("localData.driveSynced").replace("{file}", DRIVE_BACKUP_FILE_NAME) });
-      if (result.localChanged) onDataChanged?.();
+      if (result.localChanged) dataChanged();
     } catch (err) {
       fail(err, t("localData.errorDrive"));
     } finally {
@@ -126,13 +152,12 @@ export function LocalDataPanel({ store, onDataChanged }: LocalDataPanelProps) {
   };
 
   const handleClaimLegacy = async () => {
-    setBusy("legacy");
-    setMessage(null);
+    startAction("legacy");
     try {
       const result = await claimLegacyLabels();
       setLegacyWaiting(false);
       setMessage({ type: "success", text: t("localData.legacyClaimed") });
-      if (result === "migrated") onDataChanged?.();
+      if (result === "migrated") dataChanged();
     } catch (err) {
       fail(err, t("localData.errorGeneric"));
     } finally {
@@ -196,10 +221,31 @@ export function LocalDataPanel({ store, onDataChanged }: LocalDataPanelProps) {
           {t(connectIssue === "popup_blocked" ? "dashboard.drivePopupBlockedBody" : "dashboard.driveConnectFailed")}
         </p>
       )}
+      {legacySummary && (
+        <div role="status" className="flex items-start gap-2 rounded-md border border-line px-3 py-2">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+          <div className="min-w-0 space-y-0.5">
+            <p className="text-sm font-medium text-success">{legacySummary.title}</p>
+            {legacySummary.details.map((detail) => (
+              <p key={detail} className="text-sm text-fg-2">
+                {detail}
+              </p>
+            ))}
+            <Button variant="secondary" size="sm" className="mt-1" onClick={dataChanged}>
+              {t("localData.importedLegacyShow")}
+            </Button>
+          </div>
+        </div>
+      )}
       {message && (
-        <p role="status" className={`text-sm ${message.type === "error" ? "text-danger" : "text-success"}`}>
-          {message.text}
-        </p>
+        <div role="status" className="space-y-0.5">
+          <p className={`text-sm ${message.type === "error" ? "text-danger" : "text-success"}`}>{message.text}</p>
+          {message.details?.map((detail) => (
+            <p key={detail} className="text-sm text-fg-2">
+              {detail}
+            </p>
+          ))}
+        </div>
       )}
     </section>
   );

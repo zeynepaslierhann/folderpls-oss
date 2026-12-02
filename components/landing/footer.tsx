@@ -7,6 +7,7 @@ import { BrandLogo } from "@/components/brand/brand-logo";
 import { useRouter, usePathname } from "next/navigation";
 import { useI18n } from "@/lib/i18n/i18n-context";
 import { LEGAL_PATHS } from "@/lib/legal/types";
+import { SOURCE_CODE_URL } from "@/lib/constants/site";
 
 function LinkColumn({ heading, children }: { heading: string; children: ReactNode }) {
     return (
@@ -69,6 +70,11 @@ export function Footer() {
                     <ColumnLink href="/about">{say("Hakkımızda", "About")}</ColumnLink>
                     <ColumnLink href="/blog">Blog</ColumnLink>
                     <ColumnLink href="/contact">{say("İletişim", "Contact")}</ColumnLink>
+                    <li>
+                        <a href={SOURCE_CODE_URL} target="_blank" rel="noopener noreferrer" className="motion-underline hover:text-foreground">
+                            {say("Kaynak kod (GitHub)", "Source code (GitHub)")}
+                        </a>
+                    </li>
                 </LinkColumn>
 
                 <LinkColumn heading={say("Hukuki", "Legal")}>

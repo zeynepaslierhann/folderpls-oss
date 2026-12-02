@@ -8,3 +8,6 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:30
 export const CONTACT_EMAIL = (process.env.NEXT_PUBLIC_CONTACT_EMAIL || "").trim();
 
 export const PROJECT_ISSUES_URL = "https://github.com/zeynepaslierhann/folderpls-oss/issues";
+
+/** Source repository, linked from the footer. */
+export const SOURCE_CODE_URL = "https://github.com/zeynepaslierhann/folderpls-oss";

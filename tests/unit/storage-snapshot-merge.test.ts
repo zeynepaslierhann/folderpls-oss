@@ -322,7 +322,7 @@ describe("tombstone sonrası yeniden oluşturma (saat farkı)", () => {
 describe("girdi sınırları (dış kaynaktan gelen yedek)", () => {
   const long = "x".repeat(1025);
 
-  it("özellik değerleri metin alanlarıyla aynı uzunlukta kesilir; dizi öğe sayısı ve öğe uzunluğu sınırlı", () => {
+  it("özellik değerleri kesilir, silinmez; kullanılamayan değer atılır; hepsi sayılır", () => {
     const properties = {
       ok: "kısa",
       sinirda: "x".repeat(1024),
@@ -336,14 +336,23 @@ describe("girdi sınırları (dış kaynaktan gelen yedek)", () => {
       karisik: ["a", 1],
       nesne: { a: 1 },
     };
-    const { snapshot: parsed } = parseSnapshot(fileOf({ items: [{ ...item("f1", T1), properties }] }));
-    expect(Object.keys(parsed.items[0].properties).sort()).toEqual(["bayrak", "dizi", "ok", "sayi", "sinirda"]);
+    const { snapshot: parsed, skipped, trimmed } = parseSnapshot(fileOf({ items: [{ ...item("f1", T1), properties }] }));
+    const props = parsed.items[0].properties;
+    expect(Object.keys(props).sort()).toEqual(["bayrak", "dizi", "kalabalik", "karisik", "ok", "sayi", "sinirda", "uzun", "uzunOge"]);
+    expect(props.uzun).toBe("x".repeat(1024));
+    expect(props.kalabalik).toHaveLength(100);
+    expect(props.uzunOge).toEqual(["a", "x".repeat(1024)]);
+    expect(props.karisik).toEqual(["a"]);
+    // uzun, sonsuzDegil, kalabalik (1 fazla), uzunOge, karisik (1 sayı), nesne
+    expect(trimmed).toBe(6);
+    expect(skipped).toBe(0);
   });
 
-  it("öğe başına özellik sayısı sınırlı", () => {
+  it("öğe başına özellik sayısı sınırlı, fazlası sayılır", () => {
     const properties = Object.fromEntries(Array.from({ length: 250 }, (_, i) => [`p${i}`, i]));
-    const { snapshot: parsed } = parseSnapshot(fileOf({ items: [{ ...item("f1", T1), properties }] }));
+    const { snapshot: parsed, trimmed } = parseSnapshot(fileOf({ items: [{ ...item("f1", T1), properties }] }));
     expect(Object.keys(parsed.items[0].properties)).toHaveLength(200);
+    expect(trimmed).toBe(50);
   });
 
   it("yerel depo sınırı aşan özellik değerini yazmaz", async () => {
