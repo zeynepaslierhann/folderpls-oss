@@ -123,7 +123,35 @@ Open [http://localhost:3000/dashboard/google-drive](http://localhost:3000/dashbo
 
 ### Deploying
 
-Use any host that runs Next.js. Add your production origin to the OAuth client and to the API key's referrers, and set `NEXT_PUBLIC_APP_URL` to it.
+Add your production origin (for example `https://folders.example.org`) to the OAuth client's **Authorized JavaScript origins** and to the API key's HTTP referrers (`https://folders.example.org/*`), and set `NEXT_PUBLIC_APP_URL` to it. Google requires HTTPS for any origin other than `localhost`.
+
+All `NEXT_PUBLIC_*` variables are written into the browser bundle when the app is **built**. Changing one means building again. None of them is a secret: the OAuth client ID, the restricted Picker key and the project number are visible to every visitor. There is no client secret.
+
+**Vercel.** Import the repository, add the variables from `.env.example` under **Settings > Environment Variables** (all environments), deploy. No other setting is needed; `vercel.json` is empty on purpose.
+
+**Docker.** The included `Dockerfile` builds and runs the app on port 3000. Pass the public values as build arguments, and the server-side ones at run time:
+
+```bash
+docker build \
+  --build-arg NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID=<client id> \
+  --build-arg NEXT_PUBLIC_GOOGLE_API_KEY=<picker key> \
+  --build-arg NEXT_PUBLIC_GOOGLE_CLOUD_PROJECT_NUMBER=<project number> \
+  --build-arg NEXT_PUBLIC_APP_URL=https://folders.example.org \
+  -t folderpls .
+docker run -p 3000:3000 -e HOSTING_PROVIDER="Your organization" folderpls
+```
+
+Put it behind a reverse proxy that terminates HTTPS. **Node.** `npm run build && npm start` also works on any host with Node.js 24.
+
+### For an organization
+
+- Pick **Internal** on the consent screen if your Google Workspace project belongs to your organization. Only your own members can connect, and Google's public verification does not apply.
+- Each person's labels stay in their own browser and Drive. There is no shared team label set and no admin console. To share labels, people export a JSON file and import it elsewhere.
+- Workspace admins can allow or block the app for their users in the Admin console under **Security > Access and data control > API controls**.
+
+### What has been checked
+
+Verified in this copy: `npm install`, `npm test`, `npx tsc --noEmit`, `npm run lint` and `npm run build` pass, and the Docker image builds and serves the app on port 3000 with the security headers. **Not verified:** the Google Cloud and Workspace console steps above (written from Google's documentation, not run through again), a deployment to Vercel, and a connection with a real Google account.
 
 The privacy policy and terms in `lib/legal/` are a starting template. If you host an instance for other people, review them and set `NEXT_PUBLIC_CONTACT_EMAIL`. The hosting provider in the privacy policy comes from `HOSTING_PROVIDER` and the optional `HOSTING_REGION` (see `.env.example`). Until you set them, the policy shows a visible placeholder.
 
