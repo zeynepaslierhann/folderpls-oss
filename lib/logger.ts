@@ -11,7 +11,7 @@ const SENSITIVE_PATTERNS = [
     /eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, // JWT tokens
     /-----BEGIN[A-Z ]+KEY-----[\s\S]*?-----END[A-Z ]+KEY-----/g, // Private keys
     /AIza[0-9A-Za-z_-]{35}/g, // Google API keys
-    /ya29\.[0-9A-Za-z_-]+/g, // Google OAuth access tokens
+    /ya29\.[0-9A-Za-z._-]+/g, // Google OAuth access tokens
     /1\/\/[0-9A-Za-z_-]+/g, // Google refresh tokens
     /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, // Email addresses (optional)
     /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, // UUIDs (user IDs)

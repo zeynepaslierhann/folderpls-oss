@@ -3,6 +3,7 @@
  * Functions for listing files, folders, shared drives, and trash
  */
 
+import { safeArchiveSegment } from "../archive-name";
 import { DRIVE_API_BASE, DEFAULT_PAGE_SIZE, LARGE_PAGE_SIZE } from "@/lib/constants";
 import type { DriveFile, DriveListResponse, SharedDriveListResponse } from "@/lib/types";
 import { sanitizeQueryValue, isValidDriveId, createDriveError, isFolder } from "../helpers";
@@ -188,7 +189,8 @@ export async function listDriveFilesRecursive(
 
   const descendants: { file: DriveFile; path: string }[] = [];
   for await (const child of eachChild(accessToken, folderId)) {
-    const path = pathPrefix ? `${pathPrefix}/${child.name}` : child.name;
+    const name = safeArchiveSegment(child.name);
+    const path = pathPrefix ? `${pathPrefix}/${name}` : name;
     if (!isFolder(child)) {
       descendants.push({ file: child, path });
       continue;

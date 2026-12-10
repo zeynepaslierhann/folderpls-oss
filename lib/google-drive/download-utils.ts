@@ -1,5 +1,6 @@
 import { type DriveFile, isFolder, downloadDriveFile, listDriveFilesRecursive } from "./google-drive";
 import { logger } from "../logger";
+import { safeArchiveSegment } from "./archive-name";
 
 /** Reserves a path inside the archive, numbering it when the name is already in use. */
 function reserveArchivePath(reserved: Set<string>, wanted: string): string {
@@ -38,7 +39,7 @@ async function* expandSelection(accessToken: string, selection: DriveFile[]): As
       yield { file: selected, label: selected.name };
       continue;
     }
-    const nested = await listDriveFilesRecursive(accessToken, selected.id, selected.name);
+    const nested = await listDriveFilesRecursive(accessToken, selected.id, safeArchiveSegment(selected.name));
     for (const { file, path } of nested) {
       yield { file, label: path, folderPath: path };
     }
@@ -66,7 +67,7 @@ export async function downloadAsZip(
 
   const addToArchive = ({ file, folderPath }: ArchiveEntry) =>
     downloadDriveFile(accessToken, file).then(({ blob, filename }) => {
-      archive.file(reserveArchivePath(reserved, folderPath ?? filename), blob, { binary: true });
+      archive.file(reserveArchivePath(reserved, folderPath ?? safeArchiveSegment(filename)), blob, { binary: true });
     });
 
   for await (const entry of expandSelection(accessToken, items)) {

@@ -6,6 +6,21 @@ FolderPls is free, non-profit and MIT licensed. There is no account to create, a
 
 > **Not verified yet:** the Drive connection, the file picker and the Drive backup pass automated tests and browser checks against a simulated Drive API, but they have not been run end to end with a real Google account. Expect rough edges there.
 
+## Quick start
+
+Needs Node.js 24 or newer and Git. On macOS: `brew install node git`.
+
+```bash
+git clone https://github.com/zeynepaslierhann/folderpls-oss.git
+cd folderpls-oss
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000/dashboard/google-drive](http://localhost:3000/dashboard/google-drive). The interface works right away; connecting your Drive needs your own Google keys, which takes about 15 minutes: see [Run your own instance](#run-your-own-instance).
+
+Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md). The most useful thing right now is trying it with a real Google account and [reporting what breaks](https://github.com/zeynepaslierhann/folderpls-oss/issues).
+
 ## What it does
 
 - Colored labels on the files you pick, with an optional expiry date.
