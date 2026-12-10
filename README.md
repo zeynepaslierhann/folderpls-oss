@@ -110,22 +110,23 @@ cp .env.example .env.local
 
 ### 3. Configure the OAuth consent screen
 
-1. Choose **External**, or **Internal** if the project belongs to a Google Workspace organization and only its members will use it.
-2. Add the scope `https://www.googleapis.com/auth/drive.file`.
-3. While the app is in **Testing**, add your own Google address as a test user.
+1. Open **Google Auth platform** and click **Get started**. Fill in **Branding** (app name, support e-mail) and the contact e-mail.
+2. Under **Audience**, choose **External**, or **Internal** if the project belongs to a Google Workspace organization and only its members will use it.
+3. Under **Data Access > Add or remove scopes**, add `https://www.googleapis.com/auth/drive.file`.
+4. While an External app is in **Testing**, add your own Google address under **Audience > Test users**. In this mode access expires 7 days after you consent, so you will be asked to connect again.
 
 In Testing mode only listed test users can connect, and Google shows an "unverified app" warning. If you open your instance to other people, you are its operator and Google's verification process applies to you.
 
 ### 4. Create the OAuth client
 
-1. Under **Credentials**, create an **OAuth client ID** of type **Web application**.
+1. Under **Google Auth platform > Clients**, create a client of type **Web application**.
 2. Add `http://localhost:3000` to **Authorized JavaScript origins**. No redirect URI or client secret is needed, because the token flow runs in the browser.
 3. Put the client ID in `NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID`.
 
 ### 5. Create the Picker API key
 
-1. Under **Credentials**, create an **API key**.
-2. Restrict it to the **Google Picker API** and to the HTTP referrer `http://localhost:3000/*`.
+1. Under **APIs & Services > Credentials**, create an **API key**.
+2. Restrict it to the **Google Picker API** and **Google Drive API**, and to the website referrers `http://localhost:3000/*` and `https://docs.google.com/*` (without the second one the Picker reports an invalid developer key).
 3. Put it in `NEXT_PUBLIC_GOOGLE_API_KEY`.
 
 ### 6. Start the app
